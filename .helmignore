@@ -11,3 +11,4 @@ crds/
 examples/
 hack/
 icon.svg
+.DS_Store

@@ -212,6 +212,17 @@ controller:
   secret_key_secret: ""
   # -- Extra settings injected into controller config. Each item: `{setting: "name", value: "value"}`.
   extra_settings: []
+  # Persistent project checkouts (/var/lib/projects). Off by default — projects
+  # are cloned into pod-local storage and lost on restart. Any CRD field can be
+  # set here; see examples/controller-projects-pvc.yaml.
+  #   projects_persistence: true                  # create a PVC for /var/lib/projects
+  #   projects_storage_class: ""                  # must support ReadWriteMany (e.g. CephFS)
+  #   projects_storage_size: 8Gi                  # operator default
+  #   projects_storage_access_mode: ReadWriteMany # operator default; web + task pods share it
+  #   projects_use_existing_claim: _Yes_          # string enum _Yes_/_No_, not a boolean
+  #   projects_existing_claim: ""                 # pre-created PVC name (with _Yes_)
+  #   security_context_settings:                  # pod-level securityContext; avoids slow
+  #     fsGroupChangePolicy: OnRootMismatch       #   recursive chown of the PVC on every pod start
 
 eda:
   # -- Set `true` to disable Event-Driven Ansible.
@@ -235,12 +246,19 @@ hub:
   file_storage_access_mode: ""
   # -- StorageClass for the Hub file storage PVC.
   file_storage_storage_class: ""
-  content:
-    # -- Number of Hub content service replicas.
-    replicas: 2
-  worker:
-    # -- Number of Hub worker replicas.
-    replicas: 2
+  # Per-deployment settings. Each Hub deployment (api, content, worker, web,
+  # redis) is a nested object in the CRD; any of its fields can be set here and
+  # is passed through as-is. Unset fields fall back to the operator defaults.
+  #   content:
+  #     replicas: 2                 # operator default 2
+  #     resource_requirements: {}
+  #   worker:
+  #     replicas: 2                 # operator default 2
+  #     resource_requirements: {}
+  #   api:
+  #     replicas: 1                 # operator default 1
+  #   web:
+  #     replicas: 1                 # operator default 1
 
 # ── LTM Route ─────────────────────────────────────────────────────────────────
 

@@ -1,0 +1,67 @@
+# ── Hub — S3 content storage on ODF (MCG / NooBaa) ────────────────────────────
+# Stores Hub artifacts (collection tarballs, EE image layers, signatures) in an
+# S3 bucket instead of an RWX PVC. PostgreSQL still holds only metadata. No Hub
+# content PVC is created in the AAP namespace; capacity and durability move to
+# ODF. Good for: multi-site / DR designs, large or fast-growing content.
+#
+# The chart does not create the bucket or Secrets. Create them first in the AAP
+# namespace and keep the ObjectBucketClaim OUT of anything you routinely tear
+# down: with the default Delete reclaim policy, deleting the OBC deletes the
+# bucket and all Hub content.
+#
+# 1. Bucket — ObjectBucketClaim. Use the exact StorageClass name from
+#    `oc get sc` whose provisioner ends in `noobaa.io/obc` (default ODF name:
+#    openshift-storage.noobaa.io). Internal-mode ODF on-prem may also offer
+#    ocs-storagecluster-ceph-rgw (Ceph RGW), which is preferred when present.
+#
+#      apiVersion: objectbucket.io/v1alpha1
+#      kind: ObjectBucketClaim
+#      metadata:
+#        name: hub-content
+#        namespace: aap
+#      spec:
+#        generateBucketName: hub-content
+#        storageClassName: openshift-storage.noobaa.io
+#
+#    ODF then creates a ConfigMap (BUCKET_HOST, BUCKET_NAME, BUCKET_PORT) and a
+#    Secret (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY), both named hub-content.
+#
+# 2. Hub S3 Secret — Hub cannot read the OBC Secret directly (different key
+#    names), so copy the values into the keys Hub expects (per AAP docs):
+#
+#      NS=aap; OBC=hub-content
+#      cm()  { oc get cm "$OBC" -n "$NS" -o jsonpath="{.data.$1}"; }
+#      sec() { oc get secret "$OBC" -n "$NS" -o jsonpath="{.data.$1}" | base64 -d; }
+#      oc create secret generic hub-s3-secret -n "$NS" \
+#        --from-literal=s3-access-key-id="$(sec AWS_ACCESS_KEY_ID)" \
+#        --from-literal=s3-secret-access-key="$(sec AWS_SECRET_ACCESS_KEY)" \
+#        --from-literal=s3-bucket-name="$(cm BUCKET_NAME)" \
+#        --from-literal=s3-region=us-east-1 \
+#        --from-literal=s3-endpoint="https://$(cm BUCKET_HOST):$(cm BUCKET_PORT)"
+#
+#    Re-run this if the OBC is recreated — its keys change and this copy goes
+#    stale. (Managing hub-s3-secret through VSO avoids the manual copy.)
+#
+# 3. CA bundle — the internal endpoint (s3.openshift-storage.svc) is signed by
+#    the OpenShift service CA, which Hub pods do not trust by default:
+#
+#      oc get cm openshift-service-ca.crt -n aap \
+#        -o jsonpath='{.data.service-ca\.crt}' > service-ca.crt
+#      oc create secret generic hub-ca-bundle -n aap \
+#        --from-file=bundle-ca.crt=service-ca.crt
+#
+# Verify after install: upload a collection or sync a remote and confirm objects
+# land in the bucket, then pull a collection / EE from a controller job — clients
+# may be redirected to the S3 endpoint and must be able to reach and trust it.
+# Back up the bucket together with the Hub database; they must stay consistent.
+
+name: aap
+namespace: aap
+hostname: aap.apps.cluster.example.com
+
+hub:
+  disabled: false
+  storage_type: s3                       # file | s3 | azure (File/S3/Azure also accepted)
+  object_storage_s3_secret: hub-s3-secret
+  bundle_cacert_secret: hub-ca-bundle
+  # file_storage_* fields are ignored with storage_type: s3 — leave them unset.

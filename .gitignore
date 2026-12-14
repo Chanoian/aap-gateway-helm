@@ -13,3 +13,6 @@ CLAUDE.md
 
 # Claude Code memory
 memory/
+
+# macOS Finder metadata
+.DS_Store

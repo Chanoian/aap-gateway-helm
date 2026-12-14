@@ -1,0 +1,31 @@
+# ── Controller — persistent project storage (operator-managed PVC) ────────────
+# The controller operator creates a PVC and mounts it at /var/lib/projects so
+# project SCM checkouts survive pod restarts instead of living in pod storage.
+# Good for: large repos or many projects where re-cloning on every restart is
+# slow, and multi-replica controllers that should share one project cache.
+#
+# The web and task pods both mount the volume, so the StorageClass must support
+# ReadWriteMany (e.g. CephFS). RBD / gp3 block classes leave the PVC Pending.
+# See controller-projects-existing-claim.yaml to use a pre-created PVC instead.
+
+name: aap
+namespace: aap
+hostname: aap.apps.cluster.example.com
+
+controller:
+  disabled: false
+  projects_persistence: true
+  projects_storage_class: ocs-storagecluster-cephfs
+  projects_storage_size: 20Gi
+  projects_storage_access_mode: ReadWriteMany
+  # Skip the recursive fsGroup chown on every pod start once the volume root
+  # already has the right group. Without this, kubelet walks every file under
+  # /var/lib/projects on each mount ("consider using OnRootMismatch" event).
+  security_context_settings:
+    fsGroupChangePolicy: OnRootMismatch
+
+eda:
+  disabled: false
+
+hub:
+  disabled: false

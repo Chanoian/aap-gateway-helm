@@ -1,0 +1,30 @@
+# ── Controller — persistent project storage (pre-created PVC) ─────────────────
+# Mounts an existing PersistentVolumeClaim at /var/lib/projects instead of
+# letting the operator create one. Good for: statically provisioned PVs, PVCs
+# that must outlive the AAP install, or storage managed by another team.
+#
+# Create the PVC in the AAP namespace before installing. It must be
+# ReadWriteMany — the web and task pods both mount it.
+#
+# projects_use_existing_claim is a string enum (_Yes_ / _No_), not a boolean.
+
+name: aap
+namespace: aap
+hostname: aap.apps.cluster.example.com
+
+controller:
+  disabled: false
+  projects_persistence: true
+  projects_use_existing_claim: _Yes_
+  projects_existing_claim: aap-controller-projects
+  # Skip the recursive fsGroup chown on every pod start once the volume root
+  # already has the right group. Without this, kubelet walks every file under
+  # /var/lib/projects on each mount ("consider using OnRootMismatch" event).
+  security_context_settings:
+    fsGroupChangePolicy: OnRootMismatch
+
+eda:
+  disabled: false
+
+hub:
+  disabled: false

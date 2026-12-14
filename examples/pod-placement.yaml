@@ -1,33 +1,42 @@
-# ── Pod placement — gateway, controller web, controller task ──────────────────
-# Spreads each component across unique nodes.
+# ── Pod placement — one pod per node for gateway, controller, EDA ─────────────
+# Never places two replicas of the same component on the same node.
 #
 # Gateway: the AnsibleAutomationPlatform CRD has NO affinity field for the
-#   gateway (checked up to 2.6.0-0.1793870311). Use topology_spread_constraints
-#   instead — maxSkew 1 on kubernetes.io/hostname = at most one extra pod per node.
+#   gateway (checked up to 2.7.0-0.1794269743). Use topology_spread_constraints:
+#   maxSkew 1 + DoNotSchedule on kubernetes.io/hostname means no node gets a
+#   second pod until every eligible node has one. Keep replicas <= worker nodes.
 # Controller: AutomationController exposes web_affinity / task_affinity as native
-#   objects (nodeAffinity / podAffinity / podAntiAffinity); passed through as-is.
+#   objects; required podAntiAffinity is a hard one-per-node rule.
+# EDA: 2.5/2.6 EDA CRDs only expose topology_spread_constraints (native array);
+#   2.7 also adds a native `affinity` object per component. Spread constraints
+#   are used here so the example works on every supported version.
+#
+# With required/DoNotSchedule rules, a replica that has no free node stays
+# Pending (also during rolling updates if maxSurge > 0 and nodes are full).
+# Switch to preferred*/ScheduleAnyway for best-effort spreading.
 #
 # Verify the label values against your cluster before using:
-#   oc get pods -n aap --show-labels | grep -E "gateway|controller-(web|task)"
+#   oc get pods -n aap --show-labels | grep -E "gateway|controller-(web|task)|eda"
 
 name: aap
 namespace: aap
 
+# ── Gateway ───────────────────────────────────────────────────────────────────
 api:
   replicas: 2
   topology_spread_constraints:
     - maxSkew: 1
       topologyKey: kubernetes.io/hostname
-      whenUnsatisfiable: DoNotSchedule      # strict; use ScheduleAnyway for best-effort
+      whenUnsatisfiable: DoNotSchedule
       labelSelector:
         matchLabels:
-          app.kubernetes.io/name: aap              # = CR name (metadata.name)
+          app.kubernetes.io/name: aap                # = CR name (metadata.name)
           app.kubernetes.io/component: aap-gateway   # fixed by the operator
 
+# ── Controller web + task ─────────────────────────────────────────────────────
 controller:
   web_replicas: 2
   task_replicas: 2
-  # Never schedule two web pods on the same node
   web_affinity:
     podAntiAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
@@ -35,13 +44,75 @@ controller:
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: aap-controller-web
-  # Prefer spreading task pods across nodes (soft rule)
   task_affinity:
     podAntiAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 100
-          podAffinityTerm:
-            topologyKey: kubernetes.io/hostname
-            labelSelector:
-              matchLabels:
-                app.kubernetes.io/name: aap-controller-task
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: aap-controller-task
+
+# ── EDA ───────────────────────────────────────────────────────────────────────
+# The EDA CR is named <CR name>-eda; pods carry app.kubernetes.io/name: aap-eda
+# and app.kubernetes.io/component: eda-<component>. Confirm with the oc command
+# above — a selector that matches no pods silently disables the rule.
+eda:
+  api:
+    replicas: 2
+    topology_spread_constraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: aap-eda
+            app.kubernetes.io/component: eda-api
+  ui:
+    replicas: 2
+    topology_spread_constraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: aap-eda
+            app.kubernetes.io/component: eda-ui
+  default_worker:
+    replicas: 2
+    topology_spread_constraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: aap-eda
+            app.kubernetes.io/component: eda-default-worker
+  activation_worker:
+    replicas: 2
+    topology_spread_constraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: aap-eda
+            app.kubernetes.io/component: eda-activation-worker
+  event_stream:
+    replicas: 2
+    topology_spread_constraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: aap-eda
+            app.kubernetes.io/component: eda-event-stream
+  # On 2.7 you can use a hard anti-affinity rule instead, e.g.:
+  #   api:
+  #     affinity:
+  #       podAntiAffinity:
+  #         requiredDuringSchedulingIgnoredDuringExecution:
+  #           - topologyKey: kubernetes.io/hostname
+  #             labelSelector:
+  #               matchLabels:
+  #                 app.kubernetes.io/component: eda-api

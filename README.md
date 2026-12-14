@@ -73,12 +73,15 @@ Ready-to-use values files are in [`examples/`](./examples/):
 | [`external-db.yaml`](./examples/external-db.yaml) | External database Secret pattern |
 | [`full-stack-external-db-resources.yaml`](./examples/full-stack-external-db-resources.yaml) | Full stack with resource limits and external DB |
 | [`hub-advanced.yaml`](./examples/hub-advanced.yaml) | Hub nested fields (`content.*`, `worker.*`) |
+| [`hub-s3-odf.yaml`](./examples/hub-s3-odf.yaml) | Hub content in S3 on ODF (MCG/NooBaa OBC, S3 Secret, CA bundle) |
 | [`explicit-zero-replicas.yaml`](./examples/explicit-zero-replicas.yaml) | Verifies `replicas: 0` passes through correctly |
 | [`complex-crd-coverage.yaml`](./examples/complex-crd-coverage.yaml) | Exhaustive CRD field coverage across all components |
 | [`testing-full-stack.yaml`](./examples/testing-full-stack.yaml) | All components, labels/annotations, resource limits, internal DB |
 | [`vso.yaml`](./examples/vso.yaml) | Vault Secrets Operator integration (pulls AAP secrets from Vault) |
 | [`controller-gateway-local-db.yaml`](./examples/controller-gateway-local-db.yaml) | Controller + Gateway only, hub/EDA disabled, internal DB |
 | [`ltm-route.yaml`](./examples/ltm-route.yaml) | Site-local LTM Route for active-passive designs |
+| [`controller-projects-pvc.yaml`](./examples/controller-projects-pvc.yaml) | Persistent `/var/lib/projects` via operator-managed RWX PVC |
+| [`controller-projects-existing-claim.yaml`](./examples/controller-projects-existing-claim.yaml) | Persistent `/var/lib/projects` via a pre-created PVC |
 
 ## Components
 
@@ -380,12 +383,10 @@ database:
 | extra_settings | list | `[]` | Global list of `{setting, value}` pairs for the Gateway. |
 | feature_flags | object | `{}` | Feature flags passed to the AAP Gateway. Keys **must** start with `FEATURE_` (enforced by `helm lint --strict`); values must be booleans. Example:   feature_flags:     FEATURE_SOME_FLAG: true     FEATURE_OTHER_FLAG: false |
 | hostname | string | `""` | Public hostname for the AAP Gateway UI (e.g. `aap.apps.cluster.example.com`). Optional — operator auto-generates a route hostname if omitted. |
-| hub.content.replicas | int | `2` | Number of Hub content service replicas. |
 | hub.disabled | bool | `false` | Set `true` to disable Automation Hub. |
 | hub.file_storage_access_mode | string | `""` | PVC access mode. Use `ReadWriteMany` for multi-replica deployments. |
 | hub.file_storage_size | string | `""` | Size of the Hub file storage PVC (e.g. `100Gi`). |
 | hub.file_storage_storage_class | string | `""` | StorageClass for the Hub file storage PVC. |
-| hub.worker.replicas | int | `2` | Number of Hub worker replicas. |
 | idle_aap | bool | `false` | Set `true` to mark this instance as passive (active-passive failover). `false` is the operator default and is intentionally omitted from the rendered CR — setting this to `false` explicitly has no effect. |
 | image | string | `""` | Override the operator-default Gateway image. Leave empty to use the operator default. |
 | image_pull_policy | string | `"IfNotPresent"` | Image pull policy applied to all AAP component images. One of `Always`, `Never`, `IfNotPresent`. |

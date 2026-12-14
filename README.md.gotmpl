@@ -73,12 +73,15 @@ Ready-to-use values files are in [`examples/`](./examples/):
 | [`external-db.yaml`](./examples/external-db.yaml) | External database Secret pattern |
 | [`full-stack-external-db-resources.yaml`](./examples/full-stack-external-db-resources.yaml) | Full stack with resource limits and external DB |
 | [`hub-advanced.yaml`](./examples/hub-advanced.yaml) | Hub nested fields (`content.*`, `worker.*`) |
+| [`hub-s3-odf.yaml`](./examples/hub-s3-odf.yaml) | Hub content in S3 on ODF (MCG/NooBaa OBC, S3 Secret, CA bundle) |
 | [`explicit-zero-replicas.yaml`](./examples/explicit-zero-replicas.yaml) | Verifies `replicas: 0` passes through correctly |
 | [`complex-crd-coverage.yaml`](./examples/complex-crd-coverage.yaml) | Exhaustive CRD field coverage across all components |
 | [`testing-full-stack.yaml`](./examples/testing-full-stack.yaml) | All components, labels/annotations, resource limits, internal DB |
 | [`vso.yaml`](./examples/vso.yaml) | Vault Secrets Operator integration (pulls AAP secrets from Vault) |
 | [`controller-gateway-local-db.yaml`](./examples/controller-gateway-local-db.yaml) | Controller + Gateway only, hub/EDA disabled, internal DB |
 | [`ltm-route.yaml`](./examples/ltm-route.yaml) | Site-local LTM Route for active-passive designs |
+| [`controller-projects-pvc.yaml`](./examples/controller-projects-pvc.yaml) | Persistent `/var/lib/projects` via operator-managed RWX PVC |
+| [`controller-projects-existing-claim.yaml`](./examples/controller-projects-existing-claim.yaml) | Persistent `/var/lib/projects` via a pre-created PVC |
 
 ## Components
 

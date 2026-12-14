@@ -9807,12 +9807,6 @@
         "content": {
           "type": "object",
           "properties": {
-            "replicas": {
-              "default": 2,
-              "description": "The number of replicas for the deployment.",
-              "format": "int32",
-              "type": "integer"
-            },
             "affinity": {
               "description": "If specified, the content pod's scheduling constraints",
               "properties": {
@@ -10375,6 +10369,12 @@
                 "CRITICAL"
               ],
               "type": "string"
+            },
+            "replicas": {
+              "default": 2,
+              "description": "The number of replicas for the deployment.",
+              "format": "int32",
+              "type": "integer"
             },
             "resource_requirements": {
               "description": "Resource requirements for the galaxy content container",
@@ -11708,12 +11708,6 @@
         "worker": {
           "type": "object",
           "properties": {
-            "replicas": {
-              "default": 2,
-              "description": "The number of replicas for the deployment.",
-              "format": "int32",
-              "type": "integer"
-            },
             "affinity": {
               "description": "If specified, the worker pod's scheduling constraints",
               "properties": {
@@ -12264,6 +12258,12 @@
                 }
               },
               "type": "object"
+            },
+            "replicas": {
+              "default": 2,
+              "description": "The number of replicas for the deployment.",
+              "format": "int32",
+              "type": "integer"
             },
             "resource_requirements": {
               "description": "Resource requirements for the galaxy worker container",

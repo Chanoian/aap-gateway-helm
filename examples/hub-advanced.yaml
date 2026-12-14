@@ -1,6 +1,7 @@
 # ── Hub with nested sub-spec fields ───────────────────────────────────────────
 # Exercises hub.content.* and hub.worker.* pass-through to catch regressions
-# where nested fields were silently dropped.
+# where nested fields were silently dropped. worker.replicas is set to 2 (the
+# operator default) on purpose: an explicit value must still reach the CR.
 
 name: aap
 namespace: aap
@@ -22,7 +23,7 @@ hub:
         cpu: "1"
         memory: 2Gi
   worker:
-    replicas: 3
+    replicas: 2
     resource_requirements:
       requests:
         cpu: 250m
