@@ -246,6 +246,10 @@ hub:
   file_storage_access_mode: ""
   # -- StorageClass for the Hub file storage PVC.
   file_storage_storage_class: ""
+  # -- Name of an existing Secret with PostgreSQL connection info for the Hub database (keys: host, port, database, username, password, sslmode, type: unmanaged). If set, the operator skips deploying PostgreSQL for Hub.
+  postgres_configuration_secret: ""
+  # -- Name of a Secret for Hub database field-level encryption key. Reuse the original key when migrating an existing Hub.
+  db_fields_encryption_secret: ""
   # Per-deployment settings. Each Hub deployment (api, content, worker, web,
   # redis) is a nested object in the CRD; any of its fields can be set here and
   # is passed through as-is. Unset fields fall back to the operator defaults.
@@ -339,6 +343,9 @@ secretProvider:
     #   controller_secret_key_secret           → .Values.controller.secret_key_secret
     #   eda_db_fields_encryption_secret        → .Values.eda.db_fields_encryption_secret
     #   eda_database_secret                    → .Values.eda.database.database_secret
+    #   hub_postgres_configuration_secret      → .Values.hub.postgres_configuration_secret
+    #   hub_db_fields_encryption_secret        → .Values.hub.db_fields_encryption_secret
+    # EDA / Hub entries are skipped when that component is disabled.
     secrets:
       admin_password_secret:
         mount: ""        # KV engine mount point (e.g. "secret")
@@ -365,6 +372,14 @@ secretProvider:
         path: ""
         refreshAfter: ""
       eda_database_secret:
+        mount: ""
+        path: ""
+        refreshAfter: ""
+      hub_postgres_configuration_secret:
+        mount: ""
+        path: ""
+        refreshAfter: ""
+      hub_db_fields_encryption_secret:
         mount: ""
         path: ""
         refreshAfter: ""

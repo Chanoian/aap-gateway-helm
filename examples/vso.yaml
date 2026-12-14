@@ -27,6 +27,9 @@ eda:
   db_fields_encryption_secret: aap-eda-fernet-key
   database:
     database_secret: aap-eda-db-credentials
+hub:
+  postgres_configuration_secret: aap-hub-db-credentials
+  db_fields_encryption_secret: aap-hub-fernet-key
 
 secretProvider:
   type: vso
@@ -75,3 +78,9 @@ secretProvider:
       eda_database_secret:
         mount: secret
         path: aap/eda-db
+      hub_postgres_configuration_secret:
+        mount: secret
+        path: aap/hub-db
+      hub_db_fields_encryption_secret:
+        mount: secret
+        path: aap/hub-fernet

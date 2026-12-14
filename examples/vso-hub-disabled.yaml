@@ -1,0 +1,71 @@
+# ── VSO with Hub disabled ──────────────────────────────────────────────────────
+# Same as vso.yaml but with Hub disabled — verifies that Hub-related
+# VaultStaticSecrets are skipped even when opted in, and that the empty Hub
+# secret names do not trip the "mount set but name empty" validation.
+
+name: aap
+namespace: aap
+
+no_log: true
+
+admin_password_secret: aap-admin-password
+db_fields_encryption_secret: aap-gateway-fernet-key
+database:
+  database_secret: aap-db-credentials
+controller:
+  postgres_configuration_secret: aap-controller-db-credentials
+  secret_key_secret: aap-controller-secret-key
+eda:
+  db_fields_encryption_secret: aap-eda-fernet-key
+  database:
+    database_secret: aap-eda-db-credentials
+
+hub:
+  disabled: true
+
+secretProvider:
+  type: vso
+
+  vso:
+    connection:
+      address: https://vault.example.com:8200
+      skipTLSVerify: false
+
+    auth:
+      appRole:
+        roleId: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+        secretRef: aap-approle-secret
+        mount: approle
+
+    kvVersion: v2
+    refreshAfter: 1h
+
+    secrets:
+      admin_password_secret:
+        mount: secret
+        path: aap/admin
+      db_fields_encryption_secret:
+        mount: secret
+        path: aap/gateway-fernet
+      database_secret:
+        mount: secret
+        path: aap/gateway-db
+      controller_postgres_configuration_secret:
+        mount: secret
+        path: aap/controller-db
+      controller_secret_key_secret:
+        mount: secret
+        path: aap/controller-secret-key
+      eda_db_fields_encryption_secret:
+        mount: secret
+        path: aap/eda-fernet
+      eda_database_secret:
+        mount: secret
+        path: aap/eda-db
+      # Opted in, but skipped because hub.disabled=true.
+      hub_postgres_configuration_secret:
+        mount: secret
+        path: aap/hub-db
+      hub_db_fields_encryption_secret:
+        mount: secret
+        path: aap/hub-fernet

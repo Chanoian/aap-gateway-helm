@@ -78,6 +78,7 @@ Ready-to-use values files are in [`examples/`](./examples/):
 | [`complex-crd-coverage.yaml`](./examples/complex-crd-coverage.yaml) | Exhaustive CRD field coverage across all components |
 | [`testing-full-stack.yaml`](./examples/testing-full-stack.yaml) | All components, labels/annotations, resource limits, internal DB |
 | [`vso.yaml`](./examples/vso.yaml) | Vault Secrets Operator integration (pulls AAP secrets from Vault) |
+| [`vso-hub-disabled.yaml`](./examples/vso-hub-disabled.yaml) | VSO with Hub disabled — Hub secrets skipped even when opted in |
 | [`controller-gateway-local-db.yaml`](./examples/controller-gateway-local-db.yaml) | Controller + Gateway only, hub/EDA disabled, internal DB |
 | [`ltm-route.yaml`](./examples/ltm-route.yaml) | Site-local LTM Route for active-passive designs |
 | [`controller-projects-pvc.yaml`](./examples/controller-projects-pvc.yaml) | Persistent `/var/lib/projects` via operator-managed RWX PVC |
@@ -383,10 +384,12 @@ database:
 | extra_settings | list | `[]` | Global list of `{setting, value}` pairs for the Gateway. |
 | feature_flags | object | `{}` | Feature flags passed to the AAP Gateway. Keys **must** start with `FEATURE_` (enforced by `helm lint --strict`); values must be booleans. Example:   feature_flags:     FEATURE_SOME_FLAG: true     FEATURE_OTHER_FLAG: false |
 | hostname | string | `""` | Public hostname for the AAP Gateway UI (e.g. `aap.apps.cluster.example.com`). Optional — operator auto-generates a route hostname if omitted. |
+| hub.db_fields_encryption_secret | string | `""` | Name of a Secret for Hub database field-level encryption key. Reuse the original key when migrating an existing Hub. |
 | hub.disabled | bool | `false` | Set `true` to disable Automation Hub. |
 | hub.file_storage_access_mode | string | `""` | PVC access mode. Use `ReadWriteMany` for multi-replica deployments. |
 | hub.file_storage_size | string | `""` | Size of the Hub file storage PVC (e.g. `100Gi`). |
 | hub.file_storage_storage_class | string | `""` | StorageClass for the Hub file storage PVC. |
+| hub.postgres_configuration_secret | string | `""` | Name of an existing Secret with PostgreSQL connection info for the Hub database (keys: host, port, database, username, password, sslmode, type: unmanaged). If set, the operator skips deploying PostgreSQL for Hub. |
 | idle_aap | bool | `false` | Set `true` to mark this instance as passive (active-passive failover). `false` is the operator default and is intentionally omitted from the rendered CR — setting this to `false` explicitly has no effect. |
 | image | string | `""` | Override the operator-default Gateway image. Leave empty to use the operator default. |
 | image_pull_policy | string | `"IfNotPresent"` | Image pull policy applied to all AAP component images. One of `Always`, `Never`, `IfNotPresent`. |
@@ -428,7 +431,7 @@ database:
 | route_host | string | `""` | Explicit route hostname (alternative to `hostname`). |
 | route_tls_secret | string | `""` | Name of the TLS Secret for the Route. Operator generates a cert if omitted. |
 | route_tls_termination_mechanism | string | `""` | Route TLS termination mechanism. One of `Edge`, `Passthrough`. |
-| secretProvider | object | `{"type":"","vso":{"auth":{"appRole":{"mount":"approle","roleId":"","secretRef":""}},"connection":{"address":"","caCertSecretRef":"","skipTLSVerify":false,"vaultNamespace":""},"kvVersion":"v2","refreshAfter":"1h","secrets":{"admin_password_secret":{"mount":"","path":"","refreshAfter":""},"controller_postgres_configuration_secret":{"mount":"","path":"","refreshAfter":""},"controller_secret_key_secret":{"mount":"","path":"","refreshAfter":""},"database_secret":{"mount":"","path":"","refreshAfter":""},"db_fields_encryption_secret":{"mount":"","path":"","refreshAfter":""},"eda_database_secret":{"mount":"","path":"","refreshAfter":""},"eda_db_fields_encryption_secret":{"mount":"","path":"","refreshAfter":""}},"vaultProject":""}}` | Secret provider plugin. Set `type` to activate a provider; leave empty to disable. Supported types: `vso` (Vault Secrets Operator). Each provider renders its own CRs — existing AAP config is untouched. |
+| secretProvider | object | `{"type":"","vso":{"auth":{"appRole":{"mount":"approle","roleId":"","secretRef":""}},"connection":{"address":"","caCertSecretRef":"","skipTLSVerify":false,"vaultNamespace":""},"kvVersion":"v2","refreshAfter":"1h","secrets":{"admin_password_secret":{"mount":"","path":"","refreshAfter":""},"controller_postgres_configuration_secret":{"mount":"","path":"","refreshAfter":""},"controller_secret_key_secret":{"mount":"","path":"","refreshAfter":""},"database_secret":{"mount":"","path":"","refreshAfter":""},"db_fields_encryption_secret":{"mount":"","path":"","refreshAfter":""},"eda_database_secret":{"mount":"","path":"","refreshAfter":""},"eda_db_fields_encryption_secret":{"mount":"","path":"","refreshAfter":""},"hub_db_fields_encryption_secret":{"mount":"","path":"","refreshAfter":""},"hub_postgres_configuration_secret":{"mount":"","path":"","refreshAfter":""}},"vaultProject":""}}` | Secret provider plugin. Set `type` to activate a provider; leave empty to disable. Supported types: `vso` (Vault Secrets Operator). Each provider renders its own CRs — existing AAP config is untouched. |
 | secretProvider.type | string | `""` | Active provider. One of `vso`, or empty string to disable. |
 | secretProvider.vso.auth.appRole.mount | string | `"approle"` | Vault mount path for the AppRole auth method. |
 | secretProvider.vso.auth.appRole.roleId | string | `""` | AppRole Role ID. |
